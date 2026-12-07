@@ -70,6 +70,42 @@ curl -fsSL https://raw.githubusercontent.com/baselanaya/Kernex/main/install.sh |
 
 ---
 
+### Check a filesystem policy on Linux
+
+Run this in a fresh directory with Kernex installed. The policy lets `cat` read `allowed.txt` and grants read access to the system paths needed to launch it. `private.txt` sits next to the allowed file and is outside the policy.
+
+```bash
+demo_dir="$(mktemp -d)"
+cd "$demo_dir"
+printf 'Project notes\n' > allowed.txt
+printf 'Private notes\n' > private.txt
+cat > kernex.yaml <<'YAML'
+version: 1
+agent_name: filesystem-demo
+filesystem:
+  allow_read:
+    - /usr
+    - /etc/ld.so.cache
+    - ./allowed.txt
+  allow_write: []
+network:
+  allow_outbound: []
+  block_all_other: true
+environment:
+  allow_read: []
+  block_all_other: false
+YAML
+
+kernex run -- /usr/bin/cat ./allowed.txt
+kernex run -- /usr/bin/cat ./private.txt
+```
+
+The first command prints `Project notes`. The second returns exit status 1 and prints `Permission denied`. This capture shows the commands and `cat` output from a run with the v0.1.0 Linux release.
+
+![Kernex permits reading allowed.txt and denies reading private.txt with a Permission denied error.](docs/kernex-linux-demo.png)
+
+---
+
 ## Build from Source
 
 Kernex compiles to a **fully static binary** (musl on Linux, native on macOS) with zero runtime dependencies.
